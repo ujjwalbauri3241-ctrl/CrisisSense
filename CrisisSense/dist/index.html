@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091221">
+  <meta name="description" content="Explore a live 3D simulation of incident review and emergency team coordination in Haldia.">
+  <title>CrisisSense | Emergency command center</title>
+  <link rel="icon" href="./assets/brand.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to dashboard</a>
+  <header><div class="shell top">
+    <a class="brand" href="#overview"><img src="./assets/brand.svg" width="37" height="37" alt="">CrisisSense</a>
+    <nav aria-label="Workspace" id="nav"></nav>
+    <div class="tools" id="tools"></div>
+  </div></header>
+  <main class="shell" id="main" tabindex="-1"></main>
+  <footer class="shell">Training simulation only. Reports and locations are fictional. No emergency services are contacted.</footer>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <div role="status" id="toast"></div>
+  <noscript>This training dashboard requires JavaScript.</noscript>
+</body>
+</html>
