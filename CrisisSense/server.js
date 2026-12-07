@@ -1,3 +1,4 @@
+import {triageRoute} from './gemini.js';
 // Read the known public assets once. Request data is never used as a filesystem path.
 import {createServer} from 'node:http';
 import {readFileSync, readdirSync} from 'node:fs';
@@ -18,18 +19,23 @@ for (const folder of ['', 'assets/']) {
     files.set('/'+folder+file.name, {type, body:readFileSync(new URL(file.name,root))});
   }
 }
+if(process.env.GEMINI_API_KEY){
+  const html=files.get("/index.html");
+  html.body=Buffer.from(html.body.toString().replace("</head>",'<meta name="triage-api" content="enabled"></head>'));
+}
 files.set('/',files.get('/index.html'));
 files.set('/healthz',{type:mime['.txt'],body:Buffer.from('ok')});
 
 export function handler(req,res) {
   const path=req.url.split('?')[0];
   const headers={
-    'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'",
+    'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'none'",
     'X-Content-Type-Options':'nosniff',
     'Referrer-Policy':'no-referrer',
-    'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+    'Permissions-Policy':'camera=(), microphone=(self), geolocation=()',
     'Cache-Control':'no-cache'
   };
+  if (path==='/api/triage' && req.method==='POST')return triageRoute(req,res,headers);
   if (!['GET','HEAD'].includes(req.method)) {
     res.writeHead(405,{...headers,Allow:'GET, HEAD'});return res.end();
   }

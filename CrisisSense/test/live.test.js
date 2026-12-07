@@ -6,8 +6,8 @@ import {advance,remaining,englishText,period} from '../dist/live.js';
 import {camera,rotate,mapMarkup} from '../dist/map.js';
 const view={yaw:.32,tilt:.72,zoom:1,panX:0,panY:0};
 
-test('Visible dashboard templates and seeded reports use English text',()=>{
-  for (const name of ['app.js','scenario.js','index.html','map.js','live.js']){
+test('English drill fixtures use English text',()=>{
+  for (const name of ['scenario.js','index.html','map.js','live.js']){
     const contents=readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
     assert.doesNotMatch(contents,/[\u0900-\u09ff]/);
   }
@@ -18,7 +18,7 @@ test('Visible dashboard templates and seeded reports use English text',()=>{
     for(const s of i.sources)assert.ok(englishText(s.text));
   }
 });
-test('Intake accepts English punctuation and blocks non-Latin scripts',()=>{
+test('Script detector distinguishes Latin text for fixture checks',()=>{
   assert.ok(englishText('We’re at Gate 4, between A & B.'));
   assert.equal(englishText('School \u0995'),false);
   assert.equal(englishText('\u0905'),false);

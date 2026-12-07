@@ -1,0 +1,9 @@
+*
+!dist/
+!dist/**
+!server.js
+!package.json
+!Dockerfile
+
+!prompts.js
+!gemini.js

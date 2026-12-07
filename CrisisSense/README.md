@@ -1,75 +1,68 @@
 # CrisisSense | AI Emergency Triage Command Center
 
-One caller reports six people trapped near a school. A second caller reports eight. Should a dispatcher count fourteen, send a second team, or check whether the reports describe the same roof?
+**Decision-support prototype for a fictional Haldia flood drill. No emergency services are contacted.** Use synthetic messages only. This is a single-operator exercise without a real dispatch service or live geographic data.
 
-**Echo Check** brings those two accounts together for a human decision. The operator can keep them separate or link them under one incident. Linking retains both messages, both estimates, the higher review priority and the existing team. The app never adds the counts together.
+## Quick start
 
-CrisisSense is a single-operator training simulation set in Haldia, West Bengal. Use only fictional data. It has no dispatch integration, live location feed, validated medical model or shared incident database.
-
-## Run in under a minute
-
-Install Node.js 22 or later. No npm packages, external API keys or model downloads are required. In this folder run
+Use Node.js 22 or later. No npm dependencies are required.
 
 ```sh
 node --test
 node server.js
 ```
 
-Open [localhost on port 8080](http://localhost:8080). Do not open the HTML directly because the application uses JavaScript modules. Set PORT to change the port.
+Open http://localhost:8080. Without a server credential the local fallback works immediately. A static host serves the local experience only. The API requires the Node server.
 
-## Explore the live 3D simulation
+## Try a 90-second demo
 
-Drag to rotate and tilt the city. Select **Pan** to move, use + and − to zoom, or expand the map. Keyboard users can focus the map and use the arrow keys. Select a marker or its matching queue entry to review a report.
+1. Select **New report**, **Load sample**, then **Analyze messages**. Each line becomes a separate report. You can also dictate one message on a supported browser. Microphone permission and an online browser speech service may be required.
+2. Open the critical report containing “4 jon atke ache”. Examine the evidence, headcount, confidence and suggested resources. **Edit** saves a correction for review. **Confirm** approves the current fields and any selected district. **Reject** removes a case from the active queue. A report without a supported location stays off the map even after review.
+3. Compare the two preverified Durgachak fixtures in **Echo Check**. Link only after deciding they refer to the same event. Six and eight are preserved separately. A merged case returns to review. No team is sent.
+4. Open **Response plan** for priority-ordered suggestions. Start **Simulate Night** for six simulated arrivals at eight-second intervals. Pausing, hiding the tab or opening a dialog suspends arrivals. Use the activity log to reset.
+5. Inspect **Trust panel** for per-example results. Switch the main controls between English, Hindi and Bengali. Supporting explanations and some secondary controls remain English. Source messages retain their language.
+6. Keyboard users can tab between entries and use the queue instead of the map. Arrow keys rotate or pan the focused scene. Plus and minus zoom. Escape closes dialogs. Reduced motion starts the replay paused.
 
-The English interface starts a fictional event every 90 seconds of active drill time, up to six events. Pause with the header control or advance with **Next event**. Motion-sensitive browser settings start the drill paused. Reports stop arriving while a dialog is open or the tab is hidden. Traffic lights illustrate activity only. They do not track real vehicles.
+## Architecture and tools
 
-## A 60-second walkthrough
+The browser uses ES modules, native dialogs, session storage, the Web Speech API and a custom orthographic Canvas 3D renderer. The Node HTTP server serves allowlisted assets and a same-origin JSON endpoint. Docker runs as a non-root user. GitHub Actions executes the Node test suite. Cloud Run uses Cloud Build, Artifact Registry and Secret Manager.
 
-1. Start with eight open incidents. Compare the two Durgachak reports using **Echo Check**. The figures of six and eight come from the supplied headcount fields.
-2. Choose **Link reports**. Seven cases remain and four teams stay assigned. Open **Rooftop rescue request** to inspect both original accounts.
-3. Choose **New report**, then **Load sample**. The English sample is classified as Flood. The word “trapped” triggers Critical review. Add it to the queue and inspect the new match.
-4. Open **Medical assistance needed** and select **Medic 02**. Save, then check **Response teams** and **Activity log**. Resolve the incident to return the team to the available pool.
-5. Choose **Export briefing** to download the source messages and pending comparisons. Use **Activity log** and **Reset drill** to replay.
-
-## Design and trade-offs
-
-| Component | Implementation |
+| Stage | Contract and implementation |
 | --- | --- |
-| Category prediction | A multinomial Naive Bayes model with additive smoothing, six categories and 24 hand-written multilingual training examples. Training and inference happen in the browser. The UI uses English samples and asks for English input. Its script check cannot distinguish languages written with the same Latin letters. |
-| Human review | Priority comes from transparent phrase rules and category defaults. Unknown or closely tied categories remain unclassified. The operator can edit category, priority, status and team. |
-| Matching | Group open, classified cases by selected area and category. Compare reports within 45 minutes, showing conflicting nonempty headcounts first. Two assigned cases must be reviewed before linking. |
-| Resource control | A team cannot be simultaneously allocated to two incidents. Setting a case to Pending or Resolved releases the team. |
-| Interface | Text labels accompany severity colours. Search, status filters, keyboard focus, native dialogs and a queue equivalent to the schematic map help operators review the drill. |
-| Data | Session storage preserves the current drill across refreshes in the same tab. Exported plain text contains original messages. Closing the session or resetting loses state. |
-| Efficiency | The app precomputes vocabulary counts and builds a deterministic 3D city. Separate canvas layers keep traffic motion independent from buildings. Grouped matching can be quadratic within one crowded area. A drill accepts up to 150 source reports. |
-| Server | A dependency-free Node server preloads approved public files. GET and HEAD only. No request path is passed into filesystem access. Security headers restrict scripts, framing and outgoing browser connections. The Docker image runs as an unprivileged user. |
+| Extractor | dist/app.js masks common identifiers and accepts 1–20 lines, each up to 800 characters. gemini.js sends eligible lines in one Gemini generateContent request with a JSON schema. dist/engine.js validates required keys, types, enums, bounds and text lengths. |
+| Prioritizer | Gemini suggests a tier and an evidence quote. Local urgency cues constrain downgrades. A small Naive Bayes classifier in dist/triage.js and explicit multilingual rules provide fallback. Category and urgency are distinct decisions. |
+| Deduper | dist/triage.js groups verified cases by named district, category and a 45-minute window. Unknown or unverified districts never qualify. Human confirmation is required to link, and dual team assignments block linking. |
+| Planner | dist/engine.js maps categories to team specialties and lists requested resources. Operators control simulated changes. No automatic dispatch, routing or calls. |
+| Auditor | Input checks, schema validation, evidence comparison, nulling of unsupported structured values and manual review gates apply before display and before mapping. dist/engine.js also evaluates the local fixtures. |
 
-### Known limits
+### Prompts and Gemini
 
-The small training vocabulary cannot reliably handle dialects, misspellings, mixed language, negation or multi-hazard messages. Priorities are demonstration labels. The app does not translate reports or infer a numeric headcount from prose. Areas are selected manually. The schematic map is an illustration, unsuitable for navigation. A match can be wrong in either direction. No accuracy or response-time improvement has been established. Never use this demo for real emergency decisions.
+prompts.js contains five independently versioned policy sections. They are composed into one system instruction. Messages are serialized separately as untrusted JSON. The system uses one generative call with deterministic modules for ranking safeguards, matching, planning and audit. It does not run five independent model agents. The server uses GEMINI_API_KEY and optionally GEMINI_MODEL (default gemini-3.8-flash). Model availability and quotas depend on the provider account.
 
-### Code map
+POST /api/triage accepts a JSON object with a messages array. The results array preserves input order. A null element tells the browser to use local extraction. Missing credentials, suspected injection, timeouts, bad JSON, schema failures and service errors have a fallback. No model text is executed. The model has no tools. Check a newly submitted report for the Gemini or Local fallback label. Built-in fixtures do not call Gemini.
 
-- **dist/triage.js** holds the training examples, classifier, review rules, duplicate logic and assignment guards.
-- **dist/scenario.js** holds the fictional exercise, channels, area coordinates and team roster.
-- **dist/app.js** controls intake, review, map navigation, state changes and export.
-- **dist/map.js** projects the 3D city and clickable case markers.
-- **dist/live.js** contains the finite event sequence and the input script check.
-- **server.js** and **Dockerfile** serve the application on the platform-provided port.
-- **test/** contains automated Node tests for decisions, team constraints, asset serving and security headers. GitHub Actions runs the tests on pushes and pull requests.
+## Deployment for an authorized project administrator
 
-### Deploy to Google Cloud Run
-
-Use a project with billing enabled and permission to deploy from source, enable APIs and allow public access. Review costs and IAM requirements first. From the extracted project root in Cloud Shell, run
+1. Put the **contents** of the extracted project in the repository root. README.md, Dockerfile, deploy.sh, server.js, gemini.js, prompts.js, dist and test should all be visible at the same level. Keep previous work in Git history. Never upload a secret or a local environment file.
+2. Use a billing-enabled project authorized by the event organizer. The administrator must enable the Secret Manager API, create a secret called **crisissense-gemini** containing an authorized Gemini API key, and give the Cloud Run runtime service account Secret Accessor access to that secret only. Keep credentials out of the browser, terminal history, chat and Git.
+3. Confirm Cloud Build permissions and that the service name crisissense in asia-south1 is available or intended for update. Review deploy.sh. It creates a publicly accessible service and can incur charges. From the repository root in Cloud Shell run the following with the authorized project ID.
 
 ```sh
 bash deploy.sh YOUR_PROJECT_ID
 ```
 
-The script runs tests, enables Cloud Build, Artifact Registry and Cloud Run, and deploys the public service **crisissense** in **asia-south1**. It checks the health endpoint and the homepage before printing the public URL. A second parameter changes the region. Use a fresh project or check that no existing service with this name will be replaced. Public access may be restricted by your organisation. Scale-to-zero and a maximum of two instances do not guarantee zero cost. After judging, remove unused services and stored build images if appropriate.
+4. Open the printed run.app URL signed out. Verify /healthz, then submit a fictional report and check for the **Gemini** label. A health check alone does not prove model access. Confirm GitHub access signed out and review the workflow results before submitting.
+5. If billing setup is blocked, request an organizer-managed project. The local fallback and private preview do not satisfy a mandatory Gemini-enabled public Cloud Run URL.
 
-[Cloud Run source deployment](https://docs.cloud.google.com/run/docs/deploying-source-code) · [Public access](https://docs.cloud.google.com/run/docs/authenticating/public)
+[Gemini schema documentation](https://ai.google.dev/gemini-api/docs/structured-output) · [Cloud Run from source](https://docs.cloud.google.com/run/docs/deploying-source-code) · [Cloud Run secrets](https://docs.cloud.google.com/run/docs/configuring/services/secrets)
 
-### Credits
+## Tests and limitations
 
-The typeface is a web subset of Lato under the SIL Open Font License. The interface includes Lucide icons. Both licences are in dist/assets. All incident reports were written for this simulation.
+Run node --test. The suite covers mixed-language examples, missing locations, merge safeguards, camera projection, status transitions, mock Gemini responses, oversized requests, schema failures and security headers. Live Gemini access has not been verified. Browser microphone recognition depends on the device and provider.
+
+Trust uses 16 synthetic regression cases, not an independent validation set. Local priority matched 15 of 16 examples. “water over the footbridge” was assigned Medium instead of High. The displayed hallucination metric counts examples containing an unsupported non-null location or headcount only. It does not measure omissions, injury errors, unsupported classifications or Gemini accuracy. Zero errors on those two fields in this fixture set is not a zero-hallucination guarantee.
+
+Only the predefined Haldia districts and a small alias list are recognized. Ambiguous phrasing, dialects, negations, misspellings, word-based numbers and complex reports can be missed. Confidence values are heuristic. Operator edits can supply external verification. Map positions are schematic and unsuitable for navigation.
+
+The app masks common phones, emails, handles and some labelled names and addresses. It cannot guarantee removal of all personal information. Inputs can reach a speech provider or Gemini. The session and exported briefing contain masked source text. Avoid real personal data. A per-process rate limit and request size cap provide basic abuse controls. Real deployments require stronger authentication, quotas, audit storage, privacy review and independent testing.
+
+Lato and Lucide license files are bundled under dist/assets.

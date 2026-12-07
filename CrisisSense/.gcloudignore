@@ -1,0 +1,10 @@
+.git/
+.github/
+.openai/
+.env
+.env.*
+node_modules/
+coverage/
+*.zip
+*.log
+test/

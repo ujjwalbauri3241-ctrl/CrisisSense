@@ -50,7 +50,7 @@ const model = Object.entries(training).map(([type, lines]) => {
   return {type, freq, total: tokens.length};
 });
 export const types = [...Object.keys(training), 'Unclassified'];
-export const levels = ['Critical', 'High', 'Moderate', 'Review'];
+export const levels = ['Critical', 'High', 'Medium', 'Low'];
 const urgent = [
   'trapped','stranded','unconscious','not breathing','cannot breathe','can’t breathe',
   "can't breathe",'missing','unresponsive','heavy bleeding','chest pain','people inside',
@@ -71,10 +71,10 @@ export function analyze(text) {
   const matches = list => list.filter(s => (' ' + normalized + ' ').includes(' ' + words(s).join(' ') + ' '));
   const critical = matches(urgent);
   const high = matches(elevated);
-  let priority = 'Review';
+  let priority = 'Medium';
   if (critical.length) priority = 'Critical';
   else if (high.length || ['Medical','Collision','Fire','Flood'].includes(type)) priority = 'High';
-  else if (type !== 'Unclassified') priority = 'Moderate';
+  else if (type !== 'Unclassified') priority = 'Medium';
   return { type, priority, evidence: type === 'Unclassified' ? [] : best.evidence,
     flags: [...critical,...high], language: /[\u0980-\u09ff]/.test(text) ? 'Bengali' :
       /[\u0900-\u097f]/.test(text) ? 'Hindi' : 'English / other' };
@@ -84,7 +84,7 @@ const windowMs = 45 * 60 * 1000;
 export function findMatches(incidents, dismissed = []) {
   const groups = new Map(), pairs = [], ignored = new Set(dismissed);
   for (const item of incidents) {
-    if (item.status === 'Resolved' || item.type === 'Unclassified') continue;
+    if (!item.area || item.verified===false || item.status === 'Rejected' || item.status === 'Resolved' || item.type === 'Unclassified') continue;
     const key = item.area + '/' + item.type;
     const group = groups.get(key) || [];
     for (const other of group) {
@@ -101,9 +101,9 @@ export function findMatches(incidents, dismissed = []) {
 }
 
 export function linkReports(a,b) {
-  if (a.id === b.id || (a.team && b.team)) throw Error('Review the team assignments first.');
+  if (a.verified===false || b.verified===false || !a.area || a.area!==b.area || a.id === b.id || (a.team && b.team)) throw Error('Review the team assignments first.');
   const owner = a.team ? a : b.team ? b : a.time <= b.time ? a : b;
-  return {...owner, sources: [...a.sources,...b.sources].sort((x,y) => y.time-x.time),
+  return {...owner, verified:a.verified && b.verified, reviewed:false, sources: [...a.sources,...b.sources].sort((x,y) => y.time-x.time),
     priority: levels[Math.min(levels.indexOf(a.priority), levels.indexOf(b.priority))],
     time: Math.max(a.time, b.time)};
 }

@@ -27,7 +27,7 @@ test('Blocks paths outside static assets and dotfiles',()=>{
 test('Rejects writes and supports bodyless HEAD requests',()=>{
   assert.equal(request('/','POST').status,405);assert.equal(request('/','HEAD').body,undefined);
 });
-test('Blocks external scripts, network calls and framing',()=>{
+test('Blocks external scripts, external connections and framing',()=>{
   const csp=request('/').headers['Content-Security-Policy'];
-  for(const s of ["script-src 'self'","connect-src 'none'","frame-ancestors 'none'"])assert.ok(csp.includes(s));
+  for(const s of ["script-src 'self'","connect-src 'self'","frame-ancestors 'none'"])assert.ok(csp.includes(s));
 });

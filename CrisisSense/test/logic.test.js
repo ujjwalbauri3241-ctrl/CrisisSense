@@ -8,14 +8,14 @@ for(const [message,type,priority] of [
   ['Flood water rising. People trapped.','Flood','Critical'],
   ['স্কুলের পাশে জল উঠছে। ছাদে আটকে আছে।','Flood','Critical'],
   ['पानी में लोग फंसे हैं।','Flood','Critical'],
-  ['আশ্রয় শিবিরে খাবার দরকার','Relief','Moderate'],
+  ['আশ্রয় শিবিরে খাবার দরকার','Relief','Medium'],
   ['धुआं और आग','Fire','High'],
   ['A bus accident with injured passengers','Collision','High'],
   ['The patient is unconscious','Medical','Critical'],
-  ['Electricity outage near a faulty transformer','Infrastructure','Moderate'],
-  ['Unfamiliar message','Unclassified','Review'],
+  ['Electricity outage near a faulty transformer','Infrastructure','Medium'],
+  ['Unfamiliar message','Unclassified','Medium'],
   ['someone is trapped','Unclassified','Critical'],
-  ['','Unclassified','Review']
+  ['','Unclassified','Medium']
 ]) test('Triage · '+(message||'empty input'),()=>{
   const result=analyze(message);
   assert.equal(result.type,type);assert.equal(result.priority,priority);
@@ -41,7 +41,7 @@ test('Unknown counts are not mistaken for zero',()=>{
   assert.equal(findMatches([a,other])[0].conflict,false);
 });
 test('Links preserve original text, both estimates, highest priority and team',()=>{
-  const linked=linkReports(a,{...b,priority:'Moderate'});
+  const linked=linkReports(a,{...b,priority:'Medium'});
   assert.equal(linked.priority,'Critical');assert.equal(linked.team,b.team);
   assert.deepEqual(linked.sources,[a.sources[0],b.sources[0]]);
 });
