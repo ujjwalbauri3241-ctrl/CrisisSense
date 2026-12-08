@@ -33,3 +33,11 @@ Open [the dashboard](http://localhost:8080). To test Gemini, configure the serve
 | Regression and accessibility checks | [Node tests](CrisisSense/test) · [Browser tests](CrisisSense/qa/browser.cjs) |
 
 The [project guide](CrisisSense/README.md) covers deployment, optional browser checks and known limitations. The synthetic examples measure the local fallback only.
+
+## Vercel deployment
+
+Use the repository root with the included `vercel.json`. The build copies only browser assets into `public`. The serverless endpoint at `/api/triage` runs the same validation and masking as the Node server. Deploying the `dist` folder alone enables only local mode.
+
+Set `GEMINI_API_KEY` as a sensitive Production environment variable in Vercel and redeploy. Never put the key in Git, browser code, screenshots or messages. A configured credential enables the API flag at build time. A GET to `/api/triage` shows the configuration flag without contacting Gemini. To test provider access, submit one fictional message through **New report** and check the engine in its details. A fallback result means Gemini has not been verified. This public drill has per-instance limits only. Use a restricted project credential, monitor usage and set provider quotas before public use.
+
+Run `npm test` and `npm run build` from the repository root. The adapter tests use a simulated model response and do not consume provider quota.
